@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+body {
+	display: grid;
+	grid-template-columns: 1fr 600px 1fr;
+	grid-template-rows: 200px 1fr;
+	height: 100vh;
+	margin: 0;
+}
+
+#new-game {
+	align-items: center;
+	border: 2px solid black;
+	border-radius: 25px;
+	cursor: pointer;
+	display: flex;
+	font-size: 150%;
+	font-weight: bold;
+	height: 50px;
+	justify-content: center;
+	position: absolute;
+	right: 50px;
+	text-align: center;
+	top: 50px;
+	width: 150px;
+}
+
+#header {
+	align-items: center;
+	display: flex;
+	font-size: 200%;
+	grid-column-end: span 3;
+	justify-content: center;
+	text-align: center;
+}
+
+#game {
+	background-color: black;
+	border: 2px solid black;
+	display: grid;
+	gap: 2px;
+	grid-template-columns: repeat(4, 1fr);
+}
+
+.game-cell {
+	align-items: center;
+	aspect-ratio: 1;
+	background-color: white;
+	cursor: pointer;
+	display: flex;
+	justify-content: center;
+	text-align: center;
+}
+
+.game-cell .x,
+.game-cell .o {
+	align-items: center;
+	display: flex;
+	font-size: 120px;
+	height: 100%;
+	justify-content: center;
+	opacity: 0;
+	text-align: center;
+	width: 100%;
+}
+
+.game-cell .x:hover,
+.game-cell .o:hover {
+	opacity: 1;
+}
+
+.x {
+	color: blue;
+}
+
+.o {
+	color: red;
+}
+
+#left,
+#right {
+	align-items: center;
+	display: flex;
+	flex-flow: column;
+	font-size: 500%;
+	justify-content: space-around;
+}
+
+#left span:nth-child(1) {
+	padding-right: 37px;
+	padding-top: 44px;
+	rotate: 63deg;
+}
+
+#left span:nth-child(2) {
+	padding-bottom: 27px;
+	padding-left: 48px;
+	rotate: 14deg;
+}
+
+#left span:nth-child(3) {
+	padding-bottom: 33px;
+	padding-right: 12px;
+	rotate: 36deg;
+}
+
+#right span:nth-child(1) {
+	padding-left: 56px;
+	padding-bottom: 45px;
+}
+
+#right span:nth-child(2) {
+	padding-right: 32px;
+	padding-bottom: 13px;
+}
+
+#right span:nth-child(3) {
+	padding-left: 66px;
+	padding-bottom: 24px;
+}
+</style>
+</head>
+<body>
+<div id="new-game">Neues Spiel</div>
+<div id="header"></div>
+<div id="left"><span class="x">✕</span><span class="x">✕</span><span class="x">✕</span></div>
+<div id="center">
+<div id="game"></div>
+</div>
+<div id="right"><span class="o">◯</span><span class="o">◯</span><span class="o">◯</span></div>
+<script>
+const game = [];
+let currentPlayer = "o";
+let turns = 0;
+
+setup();
+
+function setup() {
+	for(let i = 0; i < 4; i++) {
+		for(let j = 0; j < 4; j++) {
+			let cell = document.createElement("div");
+			cell.classList.add("game-cell");
+			
+			let xCell = document.createElement("span");
+			xCell.classList.add("x");
+			xCell.innerText = "✕";
+			xCell.dataset.i = i;
+			xCell.dataset.j = j;
+			xCell.addEventListener("click", markField);
+			
+			let oCell = document.createElement("span");
+			oCell.classList.add("o");
+			oCell.innerText = "◯";
+			oCell.dataset.i = i;
+			oCell.dataset.j = j;
+			oCell.addEventListener("click", markField);
+			
+			cell.appendChild(xCell);
+			cell.appendChild(oCell);
+			
+			document.getElementById("game").appendChild(cell);
+			
+			if(game[i] == undefined) game[i] = [];
+			game[i][j] = {};
+			game[i][j]["cell"] = cell;
+		}
+	}
+	
+	switchPlayer();
+	
+	document.getElementById("new-game").addEventListener("click", () => {
+		location = location;
+	});
+}
+
+function switchPlayer() {
+	if(currentPlayer == "x") {
+		for(let i = 0; i < 4; i++) {
+			for(let j = 0; j < 4; j++) {
+				if(game[i][j]["value"] == undefined) {
+					game[i][j]["cell"].querySelector(".o").style.display = null;
+					game[i][j]["cell"].querySelector(".x").style.display = "none";
+				}
+			}
+		}
+		if(document.getElementById("header") !== null) {
+			document.getElementById("header").innerHTML = '<span><span class="o">◯</span> ist am Zug!</span>';
+		}
+		
+		currentPlayer = "o";
+	} else if(currentPlayer == "o") {
+		for(let i = 0; i < 4; i++) {
+			for(let j = 0; j < 4; j++) {
+				if(game[i][j]["value"] == undefined) {
+					game[i][j]["cell"].querySelector(".x").style.display = null;
+					game[i][j]["cell"].querySelector(".o").style.display = "none";
+				}
+			}
+		}
+		if(document.getElementById("header") !== null) {
+			document.getElementById("header").innerHTML = '<span><span class="x">✕</span> ist am Zug!</span>';
+		}
+		
+		currentPlayer = "x";
+	} else {
+		throw new Error("Unreachable state");
+	}
+}
+
+function markField(event) {
+	const i = parseInt(event.target.dataset.i);
+	const j = parseInt(event.target.dataset.j);
+	
+	if(game[i][j]["value"] !== undefined) return;
+	
+	game[i][j]["value"] = currentPlayer;
+	event.target.style.display = null;
+	event.target.style.opacity = 1;
+	
+	if(turns == 16) {
+		document.getElementById("header").innerHTML = "<span>Das Spiel endete unentschieden!</span>";
+		return;
+	}
+	
+	switchPlayer();
+	
+	let validCells = false;
+	for(let i = 0; i < 4; i++) {
+		for(let j = 0; j < 4; j++) {
+			if(game[i][j]["value"] !== undefined) continue;
+			validCells = validCells || !compareCell(i, j, currentPlayer);
+		}
+	}
+	if(!validCells) {
+		if(currentPlayer == "x") {
+			document.getElementById("header").innerHTML = '<span><span class="o">◯</span> hat das Spiel gewonnen!</span>';
+		} else if(currentPlayer == "o") {
+			document.getElementById("header").innerHTML = '<span><span class="x">✕</span> hat das Spiel gewonnen!</span>';
+		} else {
+			throw new Error("Unreachable state");
+		}
+	}
+	
+	if(compareCell(i, j, game[i][j]["value"])) {
+		if(currentPlayer == "x") {
+			document.getElementById("header").innerHTML = '<span><span class="x">✕</span> hat das Spiel gewonnen!</span>';
+		} else if(currentPlayer == "o") {
+			document.getElementById("header").innerHTML = '<span><span class="o">◯</span> hat das Spiel gewonnen!</span>';
+		} else {
+			throw new Error("Unreachable state");
+		}
+		
+		for(let i = 0; i < 4; i++) {
+			for(let j = 0; j < 4; j++) {
+				for(const node of game[i][j]["cell"].childNodes) {
+					node.removeEventListener("click", markField);
+				}
+			}
+		}
+	}
+	
+	turns++;
+}
+
+function compareCell(i, j, comparator) {
+	if( // vertical up
+		game[i-1] !== undefined &&
+	    game[i-2] !== undefined &&
+		game[i-1][j] !== undefined &&
+		game[i-2][j] !== undefined &&
+		game[i-1][j]["value"] == comparator &&
+		game[i-2][j]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // diagonal top right
+		game[i-1] !== undefined &&
+		game[i-2] !== undefined &&
+		game[i-1][j+1] !== undefined &&
+		game[i-2][j+2] !== undefined &&
+		game[i-1][j+1]["value"] == comparator &&
+		game[i-2][j+2]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // horizontal right
+		game[i] !== undefined &&
+		game[i][j+1] !== undefined &&
+		game[i][j+2] !== undefined &&
+		game[i][j+1]["value"] == comparator &&
+		game[i][j+2]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // diagonal bottom right
+		game[i+1] !== undefined &&
+		game[i+2] !== undefined &&
+		game[i+1][j+1] !== undefined &&
+		game[i+2][j+2] !== undefined &&
+		game[i+1][j+1]["value"] == comparator &&
+		game[i+2][j+2]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // vertical down
+		game[i+1] !== undefined &&
+		game[i+2] !== undefined &&
+		game[i+1][j] !== undefined &&
+		game[i+2][j] !== undefined &&
+		game[i+1][j]["value"] == comparator &&
+		game[i+2][j]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // diagonal bottom left
+		game[i+1] !== undefined &&
+		game[i+2] !== undefined &&
+		game[i+1][j-1] !== undefined &&
+		game[i+2][j-2] !== undefined &&
+		game[i+1][j-1]["value"] == comparator &&
+		game[i+2][j-2]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // horizontal left
+		game[i] !== undefined &&
+		game[i][j-1] !== undefined &&
+		game[i][j-2] !== undefined &&
+		game[i][j-1]["value"] == comparator &&
+		game[i][j-2]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // diagonal top left
+		game[i-1] !== undefined &&
+		game[i-2] !== undefined &&
+		game[i-1][j-1] !== undefined &&
+		game[i-2][j-2] !== undefined &&
+		game[i-1][j-1]["value"] == comparator &&
+		game[i-2][j-2]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // above and below
+		game[i+1] !== undefined &&
+		game[i-1] !== undefined &&
+		game[i+1][j] !== undefined &&
+		game[i-1][j] !== undefined &&
+		game[i+1][j]["value"] == comparator &&
+		game[i-1][j]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // diagonal bottom left top right
+		game[i+1] !== undefined &&
+		game[i-1] !== undefined &&
+		game[i+1][j+1] !== undefined &&
+		game[i-1][j-1] !== undefined &&
+		game[i+1][j+1]["value"] == comparator &&
+		game[i-1][j-1]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // left and right
+		game[i] !== undefined &&
+		game[i][j+1] !== undefined &&
+		game[i][j-1] !== undefined &&
+		game[i][j+1]["value"] == comparator &&
+		game[i][j-1]["value"] == comparator
+	) {
+		return true;
+	}
+	if( // diagonal top left bottom right
+		game[i-1] !== undefined &&
+		game[i+1] !== undefined &&
+		game[i-1][j-1] !== undefined &&
+		game[i+1][j+1] !== undefined &&
+		game[i-1][j-1]["value"] == comparator &&
+		game[i+1][j+1]["value"] == comparator
+	) {
+		return true;
+	}
+	
+	return false;
+}
+</script>
+</body>
+</html>
